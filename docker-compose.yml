@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: staff-activity-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-staff_activity}
+      POSTGRES_USER: ${POSTGRES_USER:-staffbot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run the first-start wizard to create .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - staff_activity_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-staffbot} -d ${POSTGRES_DB:-staff_activity}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  staff_activity_pgdata:
