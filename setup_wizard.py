@@ -84,10 +84,15 @@ def write_env(values: dict[str, str]) -> None:
 
 
 def ensure_config() -> None:
+    current = read_env()
+    required_keys = ("DISCORD_TOKEN", "GUILD_ID", "STAFF_ROLE_IDS", "DATABASE_URL")
+    if all(current.get(key, "").strip() for key in required_keys):
+        print("Найдена сохранённая конфигурация .env. Запускаю с ней.")
+        return
+
     print("\n" + "=" * 58)
     print("       STAFF ACTIVITY BOT — ПЕРВЫЙ ЗАПУСК")
     print("=" * 58)
-    current = read_env()
 
     token = ask_secret("Discord Bot Token (ввод скрыт)", current.get("DISCORD_TOKEN", ""))
     guild_id = ask_id("ID Discord-сервера", current.get("GUILD_ID", ""))
@@ -116,9 +121,7 @@ def ensure_config() -> None:
         db_name = ask("Имя базы PostgreSQL", current.get("POSTGRES_DB", ""), "staff_activity")
         db_user = ask("Пользователь PostgreSQL", current.get("POSTGRES_USER", ""), "staffbot")
         db_port = ask_id("Порт PostgreSQL", current.get("POSTGRES_PORT", ""), "5432")
-        password = current.get("POSTGRES_PASSWORD", "")
-        if not password:
-            password = secrets.token_urlsafe(32)
+        password = current.get("POSTGRES_PASSWORD", "") or secrets.token_urlsafe(32)
         values.update({
             "POSTGRES_DB": db_name,
             "POSTGRES_USER": db_user,
@@ -134,11 +137,11 @@ def ensure_config() -> None:
         dsn = current.get("DATABASE_URL", "")
         if not dsn:
             dsn = ask_secret("Строка подключения PostgreSQL (DATABASE_URL)")
-        if not dsn.startswith(("postgres://", "postgresql://")):
-            raise ValueError("DATABASE_URL должен начинаться с postgres:// или postgresql://")
+        if not dsn.startswith("postgresql://"):
+            raise ValueError("DATABASE_URL должен начинаться с postgresql://")
         values["DATABASE_URL"] = dsn
 
     write_env(values)
     print("\nНастройки сохранены в .env. Токен не будет опубликован.")
-    print("В следующий раз мастер настроек можно пропустить клавишей Enter.")
+    print("При следующих запусках мастер настройки больше не появится.")
     print("=" * 58 + "\n")
